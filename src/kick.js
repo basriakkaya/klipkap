@@ -18,8 +18,7 @@ export function parseInput(raw) {
     if (!slug || RESERVED.has(slug)) throw new UserError(t('noTarget'));
     return { type: 'channel', slug };
   }
-  const name = text.replace(/^@/, '');
-  if (/^[\w-]{2,40}$/.test(name)) return { type: 'channel', slug: name.toLowerCase() };
+  if (/^@?[\p{L}\p{N}_\- ]{2,40}$/u.test(text)) return { type: 'name', query: text };
   throw new UserError(t('unreadable'));
 }
 
@@ -104,12 +103,50 @@ async function getChannel(slug, signal) {
 }
 
 const channels = new Map();
+export const rememberChannel = ({ id, slug }) => { if (Number.isInteger(id)) channels.set(slug, { id, slug }); };
+
+// İsimle arama. Kick'in kendi açık arama ucu; en az 3 harf ister.
+const FOLD = { ı: 'i', ğ: 'g', ü: 'u', ş: 's', ö: 'o', ç: 'c' };
+export const fold = s => s.toLocaleLowerCase('tr').replace(/i̇/g, 'i').replace(/[ığüşöç]/g, c => FOLD[c]).replace(/[^a-z0-9_-]/g, '');
+const found = new Map();
+
+async function lookup(word, signal) {
+  if (found.has(word)) return found.get(word);
+  const data = await (await request(`${API.replace('/v2', '')}/search?searched_word=${encodeURIComponent(word)}`, { signal }, 2)).json();
+  const list = (data.channels || []).filter(c => Number.isInteger(c.id) && /^[\w-]+$/.test(c.slug || '') && !c.is_banned).map(c => ({
+    id: c.id, slug: c.slug, name: c.user?.username || c.slug, live: !!c.isLive, followers: c.followers_count || 0,
+    pic: kickImage((c.user?.profilePic || '').replace(/-fullsize\.webp$/, '-thumb.webp')),
+  }));
+  if (found.size > 80) found.delete(found.keys().next().value);
+  found.set(word, list);
+  return list;
+}
+
+export async function searchChannels(text, signal) {
+  const q = fold(text);
+  if (q.length < 3) return [];
+  // "ad soyad" yazıldıysa kanal adı bitişik de olabilir, alt çizgili de.
+  const words = fold(text.trim().replace(/\s+/g, '_'));
+  const [joined, spaced] = await Promise.all([lookup(q, signal), words === q ? [] : lookup(words, signal)]);
+  let list = [...joined, ...spaced.filter(w => !joined.some(c => c.id === w.id))];
+  // Yazım hatasında bilinen bir kanal çıkmaz; sondan iki harf atıp bir kez daha bak.
+  if (q.length >= 6 && !list.some(c => c.followers >= 200)) {
+    const wider = await lookup(q.slice(0, -2), signal).catch(e => { if (signal?.aborted) throw e; return []; });
+    list = [...list, ...wider.filter(w => !list.some(c => c.id === w.id))];
+  }
+  const bare = s => fold(s).replace(/[_-]/g, '');
+  const rank = c => { const n = bare(c.name), k = bare(q); return Math.log10(c.followers + 1) + (n === k ? 3 : n.startsWith(k) ? 1.5 : 0); };
+  return [...list].sort((a, b) => rank(b) - rank(a)).slice(0, 6);
+}
+const recent = new Map();
 export async function getClips(slug, { sort, time, cursor }, signal) {
   if (!channels.has(slug)) channels.set(slug, await getChannel(slug, signal));
   const ch = channels.get(slug);
   // İmleç hangi API'den geldiyse devamı da oradan istenir.
   let source = cursor?.source ?? 'new', next = cursor?.value ?? null;
   const clips = [];
+  const key = [ch.id, sort, time].join();
+  if (!cursor && recent.get(key)?.until > Date.now()) return recent.get(key).page;
   for (let i = 0; i < 8; i++) {
     const q = new URLSearchParams({ sort, time });
     if (next) q.set('cursor', next);
@@ -132,5 +169,7 @@ export async function getClips(slug, { sort, time, cursor }, signal) {
     }
     if (!next || next === prev || clips.length >= 12) break;
   }
-  return { clips, cursor: next && { source, value: next }, slug: ch.slug };
+  const page = { clips, cursor: next && { source, value: next }, slug: ch.slug };
+  if (!cursor) recent.set(key, { page, until: Date.now() + 60_000 }); // aynı liste bir dakika içinde yeniden istenmez
+  return page;
 }

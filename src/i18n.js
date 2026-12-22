@@ -1,5 +1,7 @@
 const TR = {
-  empty: 'Önce bir Kick linki yapıştır.',
+  empty: 'Yayıncının adını yaz ya da Kick linki yapıştır.',
+  followers: n => `${n} takipçi`, live: 'Yayında', searching: 'Yayıncı aranıyor…', short: 'En az 3 harf yaz.',
+  noName: s => `"${s}" adında bir yayıncı bulunamadı. Yazımı kontrol et ya da linkini yapıştır.`, which: 'Hangisini arıyorsun? Listeden seç.',
   notKick: 'Bu bir Kick linki değil. Link kick.com ile başlamalı.',
   noTarget: 'Bu linkte kanal ya da klip yok. Kanalın veya klibin linkini yapıştır.',
   unreadable: 'Link okunamadı. Örnek: kick.com/kanaladi/clips',
@@ -29,7 +31,9 @@ const TR = {
   multi: 'Tarayıcı birden fazla dosya için izin sorarsa "İzin ver" de.', file: 'klip',
 };
 const EN = {
-  empty: 'Paste a Kick link first.',
+  empty: 'Type a streamer\'s name or paste a Kick link.',
+  followers: n => `${n} followers`, live: 'Live', searching: 'Searching for the streamer…', short: 'Type at least 3 letters.',
+  noName: s => `No streamer named "${s}". Check the spelling or paste their link.`, which: 'Which one do you mean? Pick from the list.',
   notKick: 'That isn\'t a Kick link. It should start with kick.com.',
   noTarget: 'There is no channel or clip in that link. Paste a channel or clip link.',
   unreadable: 'Couldn\'t read that link. Example: kick.com/channelname/clips',

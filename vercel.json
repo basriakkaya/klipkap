@@ -10,7 +10,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; manifest-src 'self'; img-src 'self' https://*.kick.com; media-src blob:; connect-src 'self' https://kick.com https://clips.kick.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests"
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; manifest-src 'self'; img-src 'self' https://*.kick.com; media-src blob:; connect-src 'self' https://kick.com https://clips.kick.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types klipkap; upgrade-insecure-requests"
         },
         {
           "key": "Strict-Transport-Security",
@@ -53,14 +53,15 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex"
-        },
+        }
+      ]
+    },
+    {
+      "source": "/(app.js|convert.js|style.css)",
+      "headers": [
         {
-          "key": "x-vercel-enable-rewrite-caching",
-          "value": "1"
-        },
-        {
-          "key": "CDN-Cache-Control",
-          "value": "max-age=30"
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     }

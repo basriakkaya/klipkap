@@ -1,9 +1,10 @@
 // HLS parçalarını indirir ve yeniden sıkıştırmadan MP4'e paketler. Hepsi bellekte, tarayıcıda.
 import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, MPEG_TS, MP4 } from 'mediabunny';
-import { request, UserError } from './kick.js';
-import { t } from './i18n.js';
 
-export function parsePlaylist(text, base) {
+// Ayrı dosya: ilk ihtiyaçta yüklenir. Ortak parçalar app.js'ten gelir, iki kez indirilmez.
+const { request, UserError, t } = globalThis.klipkap;
+
+function parsePlaylist(text, base) {
   const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const variants = [], parts = [];
   let range = null, bandwidth = null, lastEnd = 0, lastUrl = '';
@@ -60,7 +61,8 @@ async function fetchPart(p, signal, onBytes) {
   }
 }
 
-export async function clipToMp4(clip, { signal, onProgress = () => {} } = {}) {
+globalThis.klipkap.clipToMp4 = clipToMp4;
+async function clipToMp4(clip, { signal, onProgress = () => {} } = {}) {
   let url = clip.video_url || clip.clip_url;
   if (!url) throw new UserError(t('noVideo'));
   if (!/\.m3u8(\?|$)/.test(url)) {

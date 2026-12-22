@@ -4,7 +4,7 @@
 
 ![Klipkap](public/og-tr.png)
 
-Kick klip ya da kanal linkini yapıştır, klipleri orijinal kalitede MP4 olarak indir. Sunucu, veritabanı, çerez ve ziyaretçi sayacı yok; indirme ve MP4 paketleme tarayıcıda olur.
+Yayıncının adını yazıp seç ya da Kick linkini yapıştır, klipleri orijinal kalitede MP4 olarak indir. Sunucu, veritabanı, çerez ve ziyaretçi sayacı yok; indirme ve MP4 paketleme tarayıcıda olur. Son bakılan yayıncılar yalnızca cihazda (localStorage) tutulur.
 
 ## Yerelde çalıştırma
 
@@ -18,7 +18,7 @@ npm run build
 - `src/locales.mjs`: sayfa metinleri ve SEO (Türkçe, İngilizce)
 - `src/page.html`, `public/style.css`: sayfa yapısı ve görünüm
 - `src/kick.js`: Kick bağlantısı, `src/convert.js`: indirme ve MP4 paketleme
-- `public/index.html`, `public/en/index.html`, `public/app.js`, `sitemap.xml` ve `robots.txt` derleme çıktısıdır, elle değiştirme
+- `public/index.html`, `public/en/index.html`, `public/app.js`, `public/convert.js`, `sitemap.xml` ve `robots.txt` derleme çıktısıdır, elle değiştirme
 
 ## Güvenlik
 
@@ -26,7 +26,7 @@ npm run build
 
 ## English
 
-Paste a Kick clip or channel link and download clips as MP4 in original quality. Everything runs in the browser: no server, cookies or analytics. Run `npm install && npm run build` after editing `src/`.
+Search for a streamer or paste a Kick link and download clips as MP4 in original quality. Everything runs in the browser: no server, cookies or analytics. Run `npm install && npm run build` after editing `src/`.
 
 ## Notlar
 

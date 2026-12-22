@@ -1,6 +1,18 @@
-import { parseInput, getClip, getClips, kickImage, UserError } from './kick.js';
+import { parseInput, getClip, getClips, searchChannels, rememberChannel, fold, kickImage, request, UserError } from './kick.js';
 import { t, locale } from './i18n.js';
-import { clipToMp4 } from './convert.js';
+
+/* MP4 dönüştürücü büyük olduğu için ancak klipler görününce yüklenir. */
+globalThis.klipkap = { request, UserError, t };
+const CONVERTER = new URL(document.currentScript.dataset.converter, document.currentScript.src).href;
+const policy = globalThis.trustedTypes?.createPolicy('klipkap', { createScriptURL: () => CONVERTER });
+let converter;
+const loadConverter = () => converter ??= new Promise((ok, no) => {
+  const s = document.createElement('script');
+  s.src = policy ? policy.createScriptURL('') : CONVERTER;
+  s.onload = () => ok(globalThis.klipkap.clipToMp4);
+  s.onerror = () => { converter = null; s.remove(); no(new UserError(t('offline'))); };
+  document.head.append(s);
+});
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -18,6 +30,7 @@ const icon = id => {
 };
 
 const state = { slug: null, cursor: null, clips: new Map(), selected: new Set(), run: null, view: null };
+const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
 const nf = new Intl.NumberFormat(locale);
 const df = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -47,6 +60,7 @@ function prepare(clip) {
     try {
       ctrl.signal.throwIfAborted();
       setJob(clip.id, { status: 'busy', progress: 0 });
+      const clipToMp4 = await loadConverter();
       const file = await clipToMp4(clip, { signal: ctrl.signal, onProgress: progress => setJob(clip.id, { progress }) });
       cache.set(clip.id, file);
       if (cache.size > 3) cache.delete(cache.keys().next().value);
@@ -218,6 +232,7 @@ async function open(raw) {
   let target;
   try { target = parseInput(raw); } catch (e) { begin().abort(); delete $('bar').dataset.loading; status(messageOf(e), 'error'); $('link').focus(); return; }
   if (target.type === 'clip') await openClip(target.id);
+  else if (target.type === 'name') await openName(target.query);
   else { $('sort').value = 'date'; $('time').value = 'all'; $('filter').value = ''; await openChannel(target.slug); }
 }
 
@@ -228,6 +243,7 @@ async function openClip(id) {
     const clip = await getClip(id, run.signal);
     if (state.run !== run) return;
     state.clips.set(clip.id, clip);
+    loadConverter().catch(() => {});
     const more = el('button', { type: 'button', className: 'plain', textContent: t('allOf', clip.channel?.username || '') });
     more.addEventListener('click', () => go(`kick.com/${clip.channel.slug}/clips`));
     $('single').replaceChildren(thumb(clip), el('div', { className: 'single-text' },
@@ -253,6 +269,7 @@ async function openChannel(slug, more = false) {
     fresh.forEach(c => state.clips.set(c.id, c));
     $('grid').append(...fresh.map(card));
     const ch = page.clips[0]?.channel;
+    if (ch && !more) { rememberChannel(ch); saveRecent(ch); loadConverter().catch(() => {}); }
     if (ch) { $('chName').textContent = ch.username; $('chPic').src = kickImage(ch.profile_picture); $('chPic').hidden = !ch.profile_picture; }
     else if (!more) { $('chName').textContent = page.slug; $('chPic').hidden = true; }
     $('chCount').textContent = t('loaded', state.clips.size, !!state.cursor);
@@ -274,11 +291,107 @@ function reveal() {
   $('results').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
 }
 
+/* ---------- isimle arama ---------- */
+const RECENT = 'klipkap.recent';
+let shown = [], cursorAt = -1, typing = null, typeTimer;
+
+// Son bakılanlar yalnızca bu cihazda tutulur, hiçbir yere gönderilmez.
+function readRecent() {
+  try {
+    const list = JSON.parse(localStorage.getItem(RECENT) || '[]');
+    return (Array.isArray(list) ? list : []).filter(c => Number.isInteger(c?.id) && /^[\w-]+$/.test(c.slug || '')).slice(0, 6)
+      .map(c => ({ id: c.id, slug: c.slug, name: String(c.name || c.slug), pic: kickImage(c.pic) }));
+  } catch { return []; }
+}
+function saveRecent(ch) {
+  const me = { id: ch.id, slug: ch.slug, name: ch.username, pic: ch.profile_picture };
+  try { localStorage.setItem(RECENT, JSON.stringify([me, ...readRecent().filter(c => c.id !== ch.id)].slice(0, 6))); } catch { /* gizli sekme */ }
+}
+
+function closeList() {
+  clearTimeout(typeTimer); typing?.abort();
+  shown = []; cursorAt = -1;
+  $('suggest').hidden = true;
+  $('link').setAttribute('aria-expanded', 'false'); $('link').removeAttribute('aria-activedescendant');
+}
+function mark(i) {
+  cursorAt = i;
+  [...$('options').children].forEach((o, n) => o.setAttribute('aria-selected', n === i));
+  i >= 0 ? $('link').setAttribute('aria-activedescendant', `opt-${i}`) : $('link').removeAttribute('aria-activedescendant');
+}
+function pick(c) {
+  rememberChannel(c);
+  go(`kick.com/${c.slug}/clips`);
+  $('link').value = c.name;
+  $('link').blur();
+}
+function showList(list, { recent = false, first = false } = {}) {
+  shown = list;
+  $('options').replaceChildren(...list.map((c, i) => {
+    const img = el('img', { src: c.pic || '', alt: '', width: 44, height: 44, referrerPolicy: 'no-referrer' });
+    img.addEventListener('error', () => { img.style.visibility = 'hidden'; });
+    const o = el('li', { id: `opt-${i}` }, img, el('span', { className: 'who', textContent: c.name }),
+      el('span', { className: 'fans', textContent: c.followers == null ? '' : t('followers', compact.format(c.followers)) }),
+      c.live ? el('span', { className: 'live', textContent: t('live') }) : null);
+    o.setAttribute('role', 'option');
+    o.addEventListener('pointerdown', e => e.preventDefault()); // kutu odağını kaybetmesin
+    o.addEventListener('click', () => pick(c));
+    return o;
+  }));
+  $('recentHead').hidden = !recent;
+  $('suggest').hidden = !list.length;
+  $('link').setAttribute('aria-expanded', String(!!list.length));
+  mark(first && list.length ? 0 : -1);
+}
+function suggest() {
+  clearTimeout(typeTimer); typing?.abort();
+  if ($('status').dataset.kind === 'error') status('');
+  const text = $('link').value.trim();
+  if (!text) { const r = readRecent(); r.length ? showList(r, { recent: true }) : closeList(); return; }
+  if (/[./:]|^clip_/.test(text) || fold(text).length < 3) { closeList(); return; }
+  const run = typing = new AbortController();
+  typeTimer = setTimeout(async () => {
+    try {
+      const list = await searchChannels(text, run.signal);
+      if (run.signal.aborted) return;
+      showList(list, { first: true });
+      status(list.length ? '' : t('noName', text), list.length ? '' : 'error');
+    } catch (e) { if (!run.signal.aborted) { closeList(); status(messageOf(e), 'error'); } }
+  }, 220);
+}
+// Listeyi beklemeden Enter'a basıldıysa: tam eşleşme varsa aç, yoksa seçenekleri göster.
+async function openName(query) {
+  const run = begin();
+  if (fold(query).length < 3) { status(t('short'), 'error'); delete $('bar').dataset.loading; return; }
+  status(t('searching'));
+  try {
+    const list = await searchChannels(query, run.signal);
+    if (state.run !== run) return;
+    const exact = list.find(c => fold(c.name) === fold(query) || c.slug === fold(query));
+    delete $('bar').dataset.loading;
+    if (exact) { status(''); pick(exact); return; }
+    if (!list.length) { status(t('noName', query), 'error'); return; }
+    status(t('which')); $('link').focus(); showList(list, { first: true });
+  } catch (e) { fail(e, run); } finally { if (state.run === run) delete $('bar').dataset.loading; }
+}
+$('link').addEventListener('input', suggest);
+$('link').addEventListener('focus', () => { if (!$('link').value.trim()) suggest(); else $('link').select(); });
+$('link').addEventListener('blur', closeList);
+$('link').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeList(); return; }
+  if (!shown.length || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+  e.preventDefault();
+  mark((cursorAt + (e.key === 'ArrowDown' ? 1 : -1) + shown.length + (cursorAt < 0 && e.key === 'ArrowUp' ? 1 : 0)) % shown.length);
+});
+$('forget').addEventListener('pointerdown', e => e.preventDefault());
+$('forget').addEventListener('click', () => { try { localStorage.removeItem(RECENT); } catch { /* yok */ } closeList(); });
+
 // Adres çubuğundaki # kısmı sunucuya gönderilmez; paylaşılan link yine çalışır.
 function go(raw) {
+  closeList();
   $('link').value = raw.trim();
   let hash = '';
-  try { const hit = parseInput(raw); hash = `#${hit.type === 'clip' ? hit.id : hit.slug}`; } catch { /* open() hatayı gösterir */ }
+  try { const hit = parseInput(raw); if (hit.type !== 'name') hash = `#${hit.type === 'clip' ? hit.id : hit.slug}`; } catch { /* open() hatayı gösterir */ }
   if (hash && hash !== location.hash) history.pushState(null, '', hash);
   open(raw);
 }
@@ -290,7 +403,7 @@ function fromHash() {
   open(h);
 }
 
-$('form').addEventListener('submit', e => { e.preventDefault(); go($('link').value); });
+$('form').addEventListener('submit', e => { e.preventDefault(); if (cursorAt >= 0) pick(shown[cursorAt]); else go($('link').value); });
 document.addEventListener('paste', e => {
   const field = e.target.closest?.('input, textarea');
   if (field && field !== $('link')) return;
@@ -305,6 +418,7 @@ if (navigator.clipboard?.readText) {
     catch { $('link').focus(); status(t('clipDenied'), 'error'); }
   });
 }
+$('again').addEventListener('click', () => { scrollTo({ top: 0, behavior: 'auto' }); $('link').focus(); $('link').select(); });
 $('sample').addEventListener('click', () => go('https://kick.com/gamemasterrr/clips'));
 $('sort').addEventListener('change', () => openChannel(state.slug));
 $('time').addEventListener('change', () => openChannel(state.slug));

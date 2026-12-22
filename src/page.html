@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {{head}}
 <link rel="icon" href="{{base}}icon.svg" type="image/svg+xml">
-<link rel="preload" href="{{base}}fonts/bricolage-grotesque-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{base}}fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="apple-touch-icon" href="{{base}}icon-180.png">
 <link rel="manifest" href="{{base}}site.webmanifest">
-<link rel="stylesheet" href="{{base}}style.css">
+<link rel="preload" href="{{base}}fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://kick.com" crossorigin>
+<link rel="stylesheet" href="{{base}}style.css?v={{cssv}}">
+<script src="{{base}}app.js?v={{appv}}" data-converter="convert.js?v={{convv}}" defer></script>
 </head>
 <body>
 <svg class="defs" aria-hidden="true">
@@ -27,12 +30,18 @@
     <h1>{{h1}}</h1>
     <form id="form" novalidate>
       <label for="link">{{label}}</label>
+      <div class="search">
       <div class="bar" id="bar">
         <i class="grip" aria-hidden="true"></i>
-        <input id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="kick.com/gamemasterrr/clips" aria-describedby="status">
+        <input id="link" type="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="{{hint}}" aria-describedby="status" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="options">
         <button type="button" id="paste" class="paste" hidden>{{paste}}</button>
         <button type="submit" class="find">{{find}}</button>
         <i class="grip" aria-hidden="true"></i>
+      </div>
+        <div id="suggest" class="suggest" hidden>
+          <p id="recentHead" class="recent-head" hidden>{{recent}} <button type="button" id="forget" class="link">{{forget}}</button></p>
+          <ul id="options" role="listbox" aria-label="{{label}}"></ul>
+        </div>
       </div>
       <p id="status" role="status" aria-live="polite"></p>
     </form>
@@ -48,6 +57,7 @@
       <div class="ch">
         <img id="chPic" alt="" width="64" height="64" referrerpolicy="no-referrer">
         <div><h2 id="chName"></h2><p id="chCount" class="meta"></p></div>
+        <button type="button" id="again" class="plain">{{again}}</button>
       </div>
       <div class="tools">
         <label>{{sort}}<select id="sort"><option value="date">{{newest}}</option><option value="view">{{top}}</option></select></label>
@@ -93,6 +103,6 @@
   <div id="playerDl"></div>
 </dialog>
 <noscript><p class="nojs">{{nojs}}</p></noscript>
-<script src="{{base}}app.js" defer></script>
+
 </body>
 </html>
