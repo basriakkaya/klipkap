@@ -58,7 +58,30 @@ export async function request(url, { signal, headers } = {}, tries = 3) {
   }
 }
 
+// Yeni klipler yalnızca Kick'in yeni API'sinde var ve o API başka sitelere CORS izni vermiyor.
+// Bu yüzden liste, vercel.json içindeki iki sabit yönlendirmeden geçer. Yerelde ya da
+// yönlendirme çalışmazsa eski, doğrudan okunabilen API kullanılır.
+const RELAY = location.protocol.startsWith('http') ? new URL('/k/', location.origin).href : null;
+
+const fromNew = c => ({
+  id: c.id, title: c.title, duration: c.duration, created_at: c.created_at, channel: c.channel,
+  thumbnail_url: c.thumbnail_url, video_url: c.playback_url, view_count: c.views_count,
+});
+
+async function relay(path, signal) {
+  if (!RELAY) return null;
+  try {
+    const res = await fetch(RELAY + path, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    return res.ok ? (await res.json()).data ?? null : null;
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    return null;
+  }
+}
+
 export async function getClip(id, signal) {
+  const fresh = await relay(`clips/${encodeURIComponent(id)}/`, signal);
+  if (fresh?.playback_url) return fromNew(fresh);
   try {
     const { clip } = await (await request(`${API}/clips/${encodeURIComponent(id)}`, { signal })).json();
     if (!clip) throw new UserError(t('noClip'));
@@ -69,28 +92,44 @@ export async function getClip(id, signal) {
   }
 }
 
-// Kick bazen boş sayfa + devam imleci döndürüyor; dolu bir sayfa birikene kadar ilerle.
+async function getChannel(slug, signal) {
+  // Kullanıcı adındaki alt çizgi, Kick linklerinde tire olur.
+  for (const s of new Set([slug, slug.replaceAll('_', '-')])) {
+    try {
+      const { id } = await (await request(`${API}/channels/${encodeURIComponent(s)}/info`, { signal })).json();
+      if (Number.isInteger(id)) return { id, slug: s };
+    } catch (e) { if (e.status !== 404) throw e; }
+  }
+  throw new UserError(t('noChannel', slug));
+}
+
+const channels = new Map();
 export async function getClips(slug, { sort, time, cursor }, signal) {
+  if (!channels.has(slug)) channels.set(slug, await getChannel(slug, signal));
+  const ch = channels.get(slug);
+  // İmleç hangi API'den geldiyse devamı da oradan istenir.
+  let source = cursor?.source ?? 'new', next = cursor?.value ?? null;
   const clips = [];
-  let next = cursor;
   for (let i = 0; i < 8; i++) {
     const q = new URLSearchParams({ sort, time });
     if (next) q.set('cursor', next);
-    let data;
-    try {
-      data = await (await request(`${API}/channels/${encodeURIComponent(slug)}/clips?${q}`, { signal })).json();
-    } catch (e) {
-      if (e.status === 404) {
-        // Kullanıcı adındaki alt çizgi, Kick linklerinde tire olur.
-        if (!cursor && slug.includes('_')) return getClips(slug.replaceAll('_', '-'), { sort, time, cursor }, signal);
-        throw new UserError(t('noChannel', slug));
-      }
-      throw e;
-    }
-    clips.push(...(data.clips || []));
     const prev = next;
-    next = data.nextCursor || null;
+    if (source === 'new') {
+      const page = await relay(`channels/${ch.id}/clips/?${q}`, signal);
+      if (!Array.isArray(page?.clips)) {
+        if (cursor) throw new UserError(t('offline'));
+        if (clips.length) break;
+        source = 'old'; next = null;
+        continue;
+      }
+      clips.push(...page.clips.map(fromNew));
+      next = page.cursor || null;
+    } else {
+      const page = await (await request(`${API}/channels/${encodeURIComponent(ch.slug)}/clips?${q}`, { signal })).json();
+      clips.push(...(page.clips || []));
+      next = page.nextCursor || null;
+    }
     if (!next || next === prev || clips.length >= 12) break;
   }
-  return { clips, cursor: next, slug };
+  return { clips, cursor: next && { source, value: next }, slug: ch.slug };
 }

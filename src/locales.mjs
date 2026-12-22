@@ -10,8 +10,8 @@ export default {
     clips: 'Klipler', sort: 'Sırala ', newest: 'En yeni', top: 'En çok izlenen', date: 'Tarih ', all: 'Tümü', month: 'Son ay', week: 'Son hafta', day: 'Son gün',
     search: 'Klip adında ara ', selall: 'Hepsini seç', more: 'Daha fazla klip yükle', cancel: 'Vazgeç', dlsel: 'Seçilenleri indir', close: 'Kapat',
     privH: 'Senden hiçbir şey almıyoruz',
-    priv1: 'Klip Kick’ten doğrudan senin tarayıcına gelir, MP4’e de orada çevrilir. Arada bizim bir sunucumuz olmadığı için hangi klibi indirdiğini göremeyiz.',
-    priv2: 'Çerez, üyelik, reklam ve ziyaretçi sayacı yok. Kick ve sitenin barındırıldığı servis, her web sitesinde olduğu gibi bağlantı adresini (IP) görür.',
+    priv1: 'Videolar Kick’ten doğrudan senin tarayıcına gelir, MP4’e de orada çevrilir. Ne indirdiğinin kaydını tutmayız.',
+    priv2: 'Çerez, üyelik, reklam ve ziyaretçi sayacı yok. Klip listesi Kick’ten, sitenin barındırıldığı Vercel üzerinden istenir. Kick ve Vercel, her web sitesinde olduğu gibi bu istekleri ve bağlantı adresini (IP) görebilir.',
     faqH: 'Takılırsan',
     faqs: [
       ['Kick klibi nasıl indirilir?', 'Klibin linkini kopyala, bu sayfadaki kutuya yapıştır ve MP4 indir düğmesine bas. Program ya da eklenti kurman gerekmez.'],
@@ -36,8 +36,8 @@ export default {
     clips: 'Clips', sort: 'Sort ', newest: 'Newest', top: 'Most viewed', date: 'Date ', all: 'All time', month: 'Past month', week: 'Past week', day: 'Past day',
     search: 'Search clip names ', selall: 'Select all', more: 'Load more clips', cancel: 'Cancel', dlsel: 'Download selected', close: 'Close',
     privH: 'We take nothing from you',
-    priv1: 'The clip travels straight from Kick to your browser and is turned into an MP4 there. We have no server in between, so we can’t see what you download.',
-    priv2: 'There are no cookies, accounts, ads or visitor counters. As with any website, Kick and the service hosting this page can see your connection address (IP).',
+    priv1: 'Videos travel straight from Kick to your browser and are turned into MP4s there. We keep no record of what you download.',
+    priv2: 'There are no cookies, accounts, ads or visitor counters. The clip list is requested from Kick through Vercel, which hosts this site. As with any website, Kick and Vercel can see those requests and your connection address (IP).',
     faqH: 'If you get stuck',
     faqs: [
       ['How do I download a Kick clip?', 'Copy the clip’s link, paste it into the box on this page and press Download MP4. There is no app or extension to install.'],

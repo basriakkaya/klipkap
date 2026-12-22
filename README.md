@@ -22,7 +22,7 @@ npm run build
 
 ## Güvenlik
 
-`vercel.json` içindeki kurallar sayfanın Kick dışında bir yere bağlanmasını engeller. Ayrıca kod, yalnızca `https://*.kick.com` adreslerinden dosya indirir.
+`vercel.json` içindeki kurallar sayfanın Kick dışında bir yere bağlanmasını engeller. Klip listesi, `vercel.json` içindeki iki sabit yönlendirmeyle (`/k/`) Kick'in yeni API'sinden okunur, çünkü o API tarayıcıdan doğrudan erişime kapalı ve yeni klipler yalnızca orada. Yerelde açınca eski API kullanılır, en yeni klipler görünmeyebilir. Videolar her zaman doğrudan Kick'ten iner. Ayrıca kod, yalnızca `https://*.kick.com` adreslerinden dosya indirir.
 
 ## English
 
