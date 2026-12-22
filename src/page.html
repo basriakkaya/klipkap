@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{head}}
+<link rel="icon" href="{{base}}icon.svg" type="image/svg+xml">
+<link rel="preload" href="{{base}}fonts/bricolage-grotesque-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="apple-touch-icon" href="{{base}}icon-180.png">
+<link rel="manifest" href="{{base}}site.webmanifest">
+<link rel="stylesheet" href="{{base}}style.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-6-5 6 6 6-6M4 21h16" fill="none" stroke="currentColor" stroke-width="3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 40 32"><path d="M10 2H3v28h7M30 2h7v28h-7" fill="none" stroke="currentColor" stroke-width="5"/><path d="M20 7v14m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="4.5"/></symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="./"><svg aria-hidden="true"><use href="#i-mark"/></svg>Klipkap</a>
+  <a class="for" id="langLink" href="{{otherHref}}" hreflang="{{other}}" lang="{{other}}">{{otherName}}</a>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>{{h1}}</h1>
+    <form id="form" novalidate>
+      <label for="link">{{label}}</label>
+      <div class="bar" id="bar">
+        <i class="grip" aria-hidden="true"></i>
+        <input id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="kick.com/gamemasterrr/clips" aria-describedby="status">
+        <button type="button" id="paste" class="paste" hidden>{{paste}}</button>
+        <button type="submit" class="find">{{find}}</button>
+        <i class="grip" aria-hidden="true"></i>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </form>
+    <ol class="steps">
+      <li><b>{{s1b}}</b>{{s1}}</li>
+      <li><b>{{s2b}}</b>{{s2}}<button type="button" id="sample" class="link">{{sample}}</button></li>
+    </ol>
+  </section>
+
+  <section class="results" id="results" hidden aria-label="{{clips}}">
+    <div id="single" class="single" hidden></div>
+    <div id="channel" hidden>
+      <div class="ch">
+        <img id="chPic" alt="" width="64" height="64" referrerpolicy="no-referrer">
+        <div><h2 id="chName"></h2><p id="chCount" class="meta"></p></div>
+      </div>
+      <div class="tools">
+        <label>{{sort}}<select id="sort"><option value="date">{{newest}}</option><option value="view">{{top}}</option></select></label>
+        <label>{{date}}<select id="time"><option value="all">{{all}}</option><option value="month">{{month}}</option><option value="week">{{week}}</option><option value="day">{{day}}</option></select></label>
+        <label class="grow">{{search}}<input id="filter" type="search" autocomplete="off"></label>
+        <button type="button" id="all" class="plain">{{selall}}</button>
+      </div>
+      <ul id="grid" class="grid"></ul>
+      <p id="empty" class="empty" hidden></p>
+      <button type="button" id="more" class="more">{{more}}</button>
+    </div>
+  </section>
+
+  <section class="facts">
+    <h2>{{privH}}</h2>
+    <div class="facts-body">
+      <p>{{priv1}}</p>
+      <p>{{priv2}}</p>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2>{{faqH}}</h2>
+    <div>
+{{faq}}
+    </div>
+  </section>
+</main>
+
+<footer><p>{{foot}}</p><p><a href="https://github.com/basriakkaya/klipkap" rel="noopener">{{source}}</a></p></footer>
+
+<div class="tray" id="tray" hidden>
+  <strong id="trayCount" aria-live="polite"></strong>
+  <button type="button" id="trayClear" class="plain">{{cancel}}</button>
+  <button type="button" id="trayGo" class="dl">{{dlsel}}</button>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<dialog id="player" aria-labelledby="playerTitle">
+  <div class="player-top"><h2 id="playerTitle"></h2><button type="button" id="closePlayer" class="plain">{{close}}</button></div>
+  <video id="video" controls playsinline></video>
+  <p id="playerState" class="meta" role="status"></p>
+  <div id="playerDl"></div>
+</dialog>
+<noscript><p class="nojs">{{nojs}}</p></noscript>
+<script src="{{base}}app.js" defer></script>
+</body>
+</html>
