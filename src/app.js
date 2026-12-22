@@ -399,8 +399,9 @@ function fromHash() {
   let h = '';
   try { h = decodeURIComponent(location.hash.slice(1)); } catch { /* bozuk adres */ }
   if (!h) { state.run?.abort(); reset(); status(''); return; }
-  $('link').value = h.startsWith('clip_') ? h : `kick.com/${h}/clips`;
-  open(h);
+  const link = h.startsWith('clip_') ? h : `kick.com/${h}/clips`;
+  $('link').value = link;
+  open(link);
 }
 
 $('form').addEventListener('submit', e => { e.preventDefault(); if (cursorAt >= 0) pick(shown[cursorAt]); else go($('link').value); });

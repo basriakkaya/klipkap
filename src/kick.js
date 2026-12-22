@@ -16,6 +16,7 @@ export function parseInput(raw) {
     if (!/^(www\.|m\.)?kick\.com$/i.test(url[1])) throw new UserError(t('notKick'));
     const slug = (url[2] || '').split('/')[0].toLowerCase();
     if (!slug || RESERVED.has(slug)) throw new UserError(t('noTarget'));
+    if (!/^[\w-]{1,60}$/.test(slug)) throw new UserError(t('unreadable'));
     return { type: 'channel', slug };
   }
   if (/^@?[\p{L}\p{N}_\- ]{2,40}$/u.test(text)) return { type: 'name', query: text };
