@@ -115,6 +115,7 @@ export async function getClips(slug, { sort, time, cursor }, signal) {
     if (next) q.set('cursor', next);
     const prev = next;
     if (source === 'new') {
+      if (sort === 'view') q.set('sort', 'views'); // yeni API'deki adı
       const page = await relay(`channels/${ch.id}/clips/?${q}`, signal);
       if (!Array.isArray(page?.clips)) {
         if (cursor) throw new UserError(t('offline'));
