@@ -345,7 +345,6 @@ function showList(list, { recent = false, first = false } = {}) {
 }
 function suggest() {
   clearTimeout(typeTimer); typing?.abort();
-  if ($('status').dataset.kind === 'error') status('');
   const text = $('link').value.trim();
   if (!text) { const r = readRecent(); r.length ? showList(r, { recent: true }) : closeList(); return; }
   if (/[./:]|^clip_/.test(text) || fold(text).length < 3) { closeList(); return; }
@@ -374,7 +373,7 @@ async function openName(query) {
     status(t('which')); $('link').focus(); showList(list, { first: true });
   } catch (e) { fail(e, run); } finally { if (state.run === run) delete $('bar').dataset.loading; }
 }
-$('link').addEventListener('input', suggest);
+$('link').addEventListener('input', () => { if ($('status').dataset.kind === 'error') status(''); suggest(); });
 $('link').addEventListener('focus', () => { if (!$('link').value.trim()) suggest(); else $('link').select(); });
 $('link').addEventListener('blur', closeList);
 $('link').addEventListener('keydown', e => {
